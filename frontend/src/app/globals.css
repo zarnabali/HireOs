@@ -1,0 +1,361 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueLight.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueLightItalic.otf") format("opentype");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueRoman.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueItalic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueMedium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueMediumItalic.otf") format("opentype");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueBold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Neue";
+  src: url("/fonts/helvetica-neue-5/HelveticaNeueBoldItalic.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* ── Helvetica Neue system-font stack ───────────────────────────── */
+@layer base {
+  :root {
+    --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+    /* Brand */
+    --pink: #FE019A;
+    --pink-dim: rgba(254, 1, 154, 0.12);
+    --pink-glow: rgba(254, 1, 154, 0.35);
+
+    /* Surfaces */
+    --bg: #000000;
+    --surface-1: rgba(255, 255, 255, 0.04);
+    --surface-2: rgba(255, 255, 255, 0.07);
+    --border: rgba(255, 255, 255, 0.07);
+    --border-hover: rgba(254, 1, 154, 0.4);
+
+    /* Text */
+    --text-primary: #f0f0f0;
+    --text-secondary: rgba(240, 240, 240, 0.55);
+    --text-muted: rgba(240, 240, 240, 0.32);
+
+    /* shadcn compat */
+    --background: 0 0% 0%;
+    --foreground: 0 0% 94%;
+    --card: 0 0% 4%;
+    --card-foreground: 0 0% 94%;
+    --popover: 0 0% 4%;
+    --popover-foreground: 0 0% 94%;
+    --primary: 320 99% 50%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 9%;
+    --secondary-foreground: 0 0% 94%;
+    --muted: 0 0% 9%;
+    --muted-foreground: 0 0% 55%;
+    --accent: 320 99% 50%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14%;
+    --input: 0 0% 14%;
+    --ring: 320 99% 50%;
+    --radius: 1rem;
+    --chart-1: 320 99% 50%;
+    --chart-2: 280 60% 60%;
+    --chart-3: 200 80% 60%;
+    --chart-4: 160 60% 50%;
+    --chart-5: 40 80% 60%;
+  }
+}
+
+/* ── Reset & base ──────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 300;
+  line-height: 1.6;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* ── Typography ────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+h1 em, h2 em, h3 em, h4 em, h5 em, h6 em {
+  font-weight: 300;
+  font-style: italic;
+  color: var(--pink);
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(254, 1, 154, 0.3); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(254, 1, 154, 0.6); }
+
+/* ── Glass panels ──────────────────────────────────────────────── */
+.glass {
+  background: var(--surface-1);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.glass:hover { border-color: var(--border-hover); }
+
+.glass-sm {
+  background: var(--surface-1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+
+.glass-lg {
+  background: var(--surface-1);
+  backdrop-filter: blur(40px) saturate(1.8);
+  -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+}
+
+/* ── Neon glow ─────────────────────────────────────────────────── */
+.glow-pink {
+  box-shadow: 0 0 20px rgba(254, 1, 154, 0.25), 0 0 60px rgba(254, 1, 154, 0.1);
+}
+.glow-pink-text {
+  text-shadow: 0 0 20px rgba(254, 1, 154, 0.6);
+}
+
+/* ── Pink gradient blobs ───────────────────────────────────────── */
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.5rem;
+  background: var(--pink);
+  color: #000;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.875rem;
+  letter-spacing: 0.01em;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+.btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(254, 1, 154, 0.4);
+}
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.5rem;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-size: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+.btn-ghost:hover {
+  border-color: rgba(254, 1, 154, 0.5);
+  background: var(--pink-dim);
+  transform: translateY(-1px);
+}
+
+/* ── Status chips ──────────────────────────────────────────────── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.chip-pink    { background: rgba(254, 1, 154, 0.15); color: #FE019A; border: 1px solid rgba(254,1,154,0.25); }
+.chip-green   { background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.2); }
+.chip-yellow  { background: rgba(234, 179, 8, 0.12); color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+.chip-red     { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+.chip-blue    { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border: 1px solid rgba(96,165,250,0.2); }
+.chip-neutral { background: rgba(255,255,255,0.06); color: var(--text-secondary); border: 1px solid var(--border); }
+
+/* ── Input fields ──────────────────────────────────────────────── */
+.input-field {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-size: 0.875rem;
+  outline: none;
+  color-scheme: dark;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-field option,
+.input-field optgroup {
+  background: #0b0b0d;
+  color: #f0f0f0;
+}
+.input-field option:checked {
+  background: rgba(254, 1, 154, 0.35);
+  color: #ffffff;
+}
+.input-field option:disabled {
+  color: rgba(240, 240, 240, 0.35);
+}
+.input-field::placeholder { color: var(--text-muted); }
+.input-field:focus {
+  border-color: rgba(254, 1, 154, 0.5);
+  box-shadow: 0 0 0 3px rgba(254, 1, 154, 0.1);
+}
+
+/* ── Stat card metric ──────────────────────────────────────────── */
+.metric-value {
+  font-size: 2rem;
+  font-weight: 300;
+  color: var(--text-primary);
+  letter-spacing: -0.04em;
+}
+.metric-label {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── Nav link ──────────────────────────────────────────────────── */
+.nav-link {
+  font-size: 0.8rem;
+  font-weight: 300;
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  transition: color 0.2s, background 0.2s;
+}
+.nav-link:hover { color: var(--text-primary); background: var(--surface-2); }
+.nav-link.active { color: var(--pink); }
+
+/* ── GSAP init states ──────────────────────────────────────────── */
+.gsap-init { opacity: 0; transform: translateY(20px); }
+.gsap-init-left { opacity: 0; transform: translateX(-30px); }
+.gsap-init-right { opacity: 0; transform: translateX(30px); }
+.gsap-init-scale { opacity: 0; transform: scale(0.96); }
+
+/* ── Score ring (SVG) ──────────────────────────────────────────── */
+.score-ring-track { stroke: rgba(255,255,255,0.06); }
+.score-ring-fill  { stroke: #FE019A; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+
+/* ── Chat bubbles ──────────────────────────────────────────────── */
+.bubble-user {
+  background: rgba(254, 1, 154, 0.15);
+  border: 1px solid rgba(254, 1, 154, 0.25);
+  border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+  padding: 0.75rem 1rem;
+  align-self: flex-end;
+  max-width: 72%;
+}
+.bubble-ai {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+  padding: 0.75rem 1rem;
+  align-self: flex-start;
+  max-width: 72%;
+}
+
+/* ── Divider ───────────────────────────────────────────────────── */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+
+/* ── Transition helper ─────────────────────────────────────────── */
+.transition-all-smooth {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}

@@ -8,6 +8,7 @@ import { aiApi } from "@/lib/api/ai";
 import { useAuthStore } from "@/lib/stores/authStore";
 import type { NormalizedJob } from "@/lib/api/normalizers";
 import { GlassCard } from "@/components/layout/GlassCard";
+import { DeepAgentTrace } from "@/components/ai/DeepAgentTrace";
 import { HireOSSelect } from "@/components/ui/hireos-select";
 import { toast } from "sonner";
 import {
@@ -109,6 +110,7 @@ export default function JobsPage() {
   const [matchByJobId, setMatchByJobId] = useState<Record<string, JobMatch>>({});
   const [lastMatchResumeId, setLastMatchResumeId] = useState<string | null>(null);
   const [lastMatchSummary, setLastMatchSummary] = useState<string | null>(null);
+  const [lastAgentRun, setLastAgentRun] = useState<Record<string, unknown> | null>(null);
   const { user } = useAuthStore();
 
   const { data: resumes = [] } = useQuery({
@@ -172,10 +174,13 @@ export default function JobsPage() {
     setMatchByJobId({});
     setLastMatchResumeId(null);
     setLastMatchSummary(null);
+    setLastAgentRun(null);
     try {
       const result = await aiApi.matchJobs({ resumeId: primaryResume.id, filters, limit: 100 });
+      const resultObj = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
       const matches = matchesFromResult(result);
       const meta = metaFromResult(result);
+      setLastAgentRun(resultObj.agentRun && typeof resultObj.agentRun === "object" ? resultObj.agentRun as Record<string, unknown> : null);
       setMatchByJobId(Object.fromEntries(matches.map((match) => [match.jobId!, match])));
       setLastMatchResumeId(primaryResume.id);
       setLastMatchSummary(
@@ -418,7 +423,8 @@ export default function JobsPage() {
         </div>
 
         {selectedJob && (
-          <GlassCard className="xl:sticky xl:top-20" style={{ padding: "1.35rem", height: "fit-content" }}>
+          <div className="space-y-4 xl:sticky xl:top-20">
+          <GlassCard style={{ padding: "1.35rem", height: "fit-content" }}>
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <div className="mb-2 text-xs uppercase tracking-[0.1em] text-white/35">Selected role</div>
@@ -515,6 +521,8 @@ export default function JobsPage() {
               </button>
             </div>
           </GlassCard>
+          {lastAgentRun && <DeepAgentTrace run={lastAgentRun} />}
+          </div>
         )}
       </div>
       <style>{`@keyframes pulse { 0%,100% { opacity: 0.6; } 50% { opacity: 0.3; } }`}</style>

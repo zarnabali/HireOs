@@ -63,6 +63,10 @@ export class AiServiceClient {
     return this.request('/ai/candidate/chat', { body: payload });
   }
 
+  static deepAgentChat(payload: unknown) {
+    return this.request('/ai/deep-agent/chat', { body: payload });
+  }
+
   static getTask(taskId: string) {
     return this.request(`/ai/tasks/${taskId}`, { method: 'GET' });
   }

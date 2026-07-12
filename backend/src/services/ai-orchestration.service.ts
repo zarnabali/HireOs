@@ -1,10 +1,13 @@
 import { supabaseAdmin } from '../config/supabase';
 import { AiServiceClient } from '../clients/aiService.client';
 import { StorageService } from './storage.service';
+import { AgentContextService } from './agent-context.service';
 import { AppError } from '../utils/errors';
 import type { AuthUser } from '../types/auth';
 
 export class AiOrchestrationService {
+  private static readonly deepAgentMemoryCache = new Map<string, Record<string, unknown>[]>();
+
   static async extractResume(userId: string, payload: Record<string, unknown>) {
     const resumeId = payload.resumeId as string | undefined;
     const docId = (payload.documentId || payload.fileId) as string;
@@ -544,6 +547,41 @@ export class AiOrchestrationService {
     });
   }
 
+  static async deepAgentChat(user: AuthUser, payload: Record<string, unknown>) {
+    const memoryKey = this.deepAgentMemoryCacheKey(user, payload);
+    const cachedMemories = this.deepAgentMemoryCache.get(memoryKey) ?? [];
+    const persistedMemories = await AgentContextService.getMemories(user.id, user.role);
+    const memories = [...cachedMemories, ...persistedMemories].slice(0, 10);
+    const contextPayload: Record<string, unknown> = {};
+    if (user.role === 'candidate') {
+      contextPayload.candidateContext = await AgentContextService.getCandidateContext(user.id);
+    }
+    if (user.role === 'recruiter' || user.role === 'admin') {
+      contextPayload.recruiterContext = await AgentContextService.getRecruiterContext(user.id);
+    }
+    const response = await AiServiceClient.deepAgentChat({
+      threadId: payload.threadId,
+      userId: user.id,
+      role: user.role,
+      companyIds: user.companyIds,
+      message: payload.message,
+      context: payload.context ?? {},
+      memories,
+      ...contextPayload
+    });
+    await this.persistDeepAgentMemory(user, payload, response, memoryKey);
+    return response;
+  }
+
+  static async clearDeepAgentHistory(user: AuthUser) {
+    for (const key of this.deepAgentMemoryCache.keys()) {
+      if (key.startsWith(`${user.id}:${user.role}:`)) {
+        this.deepAgentMemoryCache.delete(key);
+      }
+    }
+    return AgentContextService.clearAgentHistory(user.id, user.role);
+  }
+
   static getTask(taskId: string) {
     return AiServiceClient.getTask(taskId);
   }
@@ -588,6 +626,110 @@ export class AiOrchestrationService {
     return new Promise((resolve) => {
       setTimeout(resolve, ms);
     });
+  }
+
+  private static async persistDeepAgentMemory(user: AuthUser, payload: Record<string, unknown>, response: unknown, memoryKey: string) {
+    const record = this.asRecord(response);
+    const runId = this.asString(record.runId) ?? this.asString(record.run_id);
+    const createdAt = new Date().toISOString();
+    const content = {
+      intent: this.asString(record.intent),
+      goal: `${this.asString(record.intent) ?? 'candidate_general'}: ${this.asString(payload.message) ?? ''}`.slice(0, 500),
+      renderType: this.asString(record.renderType),
+      answer: (this.asString(record.answer) ?? '').slice(0, 1000),
+      uiSummary: this.deepAgentMemorySummary(record)
+    };
+    const cached = this.deepAgentMemoryCache.get(memoryKey) ?? [];
+    this.deepAgentMemoryCache.set(memoryKey, [
+      {
+        id: runId ?? `${memoryKey}:${createdAt}`,
+        memory_type: 'agent_episode',
+        content,
+        confidence: this.numberFrom(record.confidence) ?? 0.8,
+        created_at: createdAt
+      },
+      ...cached
+    ].slice(0, 10));
+
+    try {
+      await AgentContextService.saveMemory({
+        userId: user.id,
+        role: user.role,
+        runId,
+        memoryType: 'agent_episode',
+        content,
+        confidence: this.numberFrom(record.confidence) ?? 0.8
+      });
+    } catch (error) {
+      console.warn('[deep-agent] Failed to persist backend-side memory:', error instanceof Error ? error.message : error);
+    }
+  }
+
+  private static deepAgentMemoryCacheKey(user: AuthUser, payload: Record<string, unknown>) {
+    return `${user.id}:${user.role}:${this.asString(payload.threadId) ?? 'default'}`;
+  }
+
+  private static deepAgentMemorySummary(response: Record<string, unknown>) {
+    const payload = this.asRecord(response.uiPayload);
+    const renderType = this.asString(response.renderType);
+    if (renderType === 'roadmap') {
+      const weeks = this.arrayFrom(payload.weeks).map((week) => this.asRecord(week));
+      return {
+        title: payload.title,
+        durationWeeks: payload.durationWeeks,
+        focusAreas: this.arrayFrom(payload.focusAreas).slice(0, 10),
+        weekThemes: weeks.map((week) => week.theme).filter(Boolean).slice(0, 8)
+      };
+    }
+    if (payload.gapAnalysis) {
+      const gap = this.asRecord(payload.gapAnalysis);
+      const job = this.asRecord(payload.job);
+      return {
+        job: {
+          title: job.title,
+          companyName: job.companyName ?? this.asRecord(job.company).name ?? this.asRecord(job.companies).name
+        },
+        gapSkills: [
+          ...this.arrayFrom(gap.missingRequired),
+          ...this.arrayFrom(gap.missingNiceToHave),
+          ...this.arrayFrom(gap.scoreToReach)
+        ].filter(Boolean).slice(0, 12),
+        matchedSkills: this.arrayFrom(gap.matched).slice(0, 8)
+      };
+    }
+    if (renderType === 'job_matches') {
+      return {
+        matches: this.arrayFrom(payload.matches).map((item) => {
+          const match = this.asRecord(item);
+          return {
+            title: match.title,
+            companyName: match.companyName,
+            missingSkills: this.arrayFrom(match.missingSkills).slice(0, 8),
+            matchedSkills: this.arrayFrom(match.matchedSkills).slice(0, 8)
+          };
+        }).slice(0, 8)
+      };
+    }
+    if (payload.matches) {
+      return {
+        queryTerms: this.arrayFrom(payload.queryTerms).slice(0, 10),
+        matches: this.arrayFrom(payload.matches).map((item) => {
+          const match = this.asRecord(item);
+          return {
+            title: match.title,
+            companyName: match.companyName,
+            requiredSkills: this.arrayFrom(match.requiredSkills).slice(0, 8)
+          };
+        }).slice(0, 8)
+      };
+    }
+    if (payload.recommendedSkills) {
+      return {
+        recommendedSkills: this.arrayFrom(payload.recommendedSkills).slice(0, 12),
+        targetJobs: this.arrayFrom(payload.targetJobs).slice(0, 6)
+      };
+    }
+    return {};
   }
 
   private static async persistCandidateScoreRankings(jobId: string, aiResult: unknown) {

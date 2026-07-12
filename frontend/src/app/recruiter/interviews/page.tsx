@@ -6,6 +6,7 @@ import { aiApi } from "@/lib/api/ai";
 import { recruiterApi } from "@/lib/api/recruiter";
 import type { NormalizedApplicant, NormalizedJob } from "@/lib/api/normalizers";
 import { GlassCard } from "@/components/layout/GlassCard";
+import { DeepAgentTrace } from "@/components/ai/DeepAgentTrace";
 import { HireOSSelect } from "@/components/ui/hireos-select";
 import { toast } from "sonner";
 import { BrainCircuit, ClipboardList, FileQuestion, Mic, Sparkles, UserRound } from "lucide-react";
@@ -33,6 +34,7 @@ export default function RecruiterInterviewsPage() {
   const [focusInput, setFocusInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [kit, setKit] = useState<Question[]>([]);
+  const [lastAgentRun, setLastAgentRun] = useState<Record<string, unknown> | null>(null);
 
   const { data: jobsData } = useQuery({
     queryKey: ["recruiter-jobs", "interviews"],
@@ -73,7 +75,9 @@ export default function RecruiterInterviewsPage() {
         difficulty: difficulty as "easy" | "medium" | "hard",
         questionCount: 10,
       });
+      const resultObj = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
       const nextQuestions = questionsFrom(result);
+      setLastAgentRun(resultObj.agentRun && typeof resultObj.agentRun === "object" ? resultObj.agentRun as Record<string, unknown> : null);
       setKit(nextQuestions);
       toast.success("Interview kit generated");
     } catch {
@@ -164,6 +168,12 @@ export default function RecruiterInterviewsPage() {
           <div className="mt-2 text-xs text-white/42">Difficulty: {difficulty}</div>
         </GlassCard>
       </div>
+
+      {lastAgentRun && (
+        <div className="mb-5">
+          <DeepAgentTrace run={lastAgentRun} />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {kit.length ? kit.map((question, index) => (

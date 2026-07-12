@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { aiApi } from "@/lib/api/ai";
 import { jobsApi } from "@/lib/api/recruiter";
 import { GlassCard } from "@/components/layout/GlassCard";
+import { DeepAgentTrace } from "@/components/ai/DeepAgentTrace";
 import { toast } from "sonner";
 import { Mic, ChevronRight, CheckCircle2, Star, RotateCcw } from "lucide-react";
 
@@ -35,6 +36,7 @@ export default function MockInterviewPage() {
   const [answer, setAnswer] = useState("");
   const [evaluations, setEvaluations] = useState<EvaluationResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [lastAgentRun, setLastAgentRun] = useState<Record<string, unknown> | null>(null);
   const [sessionId] = useState(() => `session-${Date.now()}`);
 
   const { data: jobsData } = useQuery({
@@ -55,8 +57,9 @@ export default function MockInterviewPage() {
       const result = await aiApi.generateInterview({
         jobId: selectedJobId || undefined,
         focusAreas: focusAreas.length ? focusAreas : undefined,
-      }) as { questions?: InterviewQuestion[] } | InterviewQuestion[];
+      }) as ({ questions?: InterviewQuestion[]; agentRun?: Record<string, unknown> } | InterviewQuestion[]);
       const qs = Array.isArray(result) ? result : (result?.questions ?? []);
+      setLastAgentRun(!Array.isArray(result) && result?.agentRun ? result.agentRun : null);
       if (qs.length === 0) throw new Error("No questions generated");
       setQuestions(qs);
       setCurrentIdx(0);
@@ -232,7 +235,7 @@ export default function MockInterviewPage() {
         </GlassCard>
 
         {/* Answer */}
-        <GlassCard style={{ padding: "1.5rem" }}>
+      <GlassCard style={{ padding: "1.5rem" }}>
           <label style={{ display: "block", fontSize: "0.72rem", color: "rgba(240,240,240,0.5)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: "0.75rem" }}>
             Your Answer
           </label>
@@ -250,6 +253,11 @@ export default function MockInterviewPage() {
             </button>
           </div>
         </GlassCard>
+        {lastAgentRun && (
+          <div style={{ marginTop: "1.25rem" }}>
+            <DeepAgentTrace run={lastAgentRun} />
+          </div>
+        )}
       </div>
     );
   }
@@ -318,6 +326,11 @@ export default function MockInterviewPage() {
           Start New Interview
         </button>
       </GlassCard>
+      {lastAgentRun && (
+        <div style={{ marginTop: "1.25rem" }}>
+          <DeepAgentTrace run={lastAgentRun} />
+        </div>
+      )}
     </div>
   );
 }

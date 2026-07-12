@@ -2,15 +2,18 @@
 
 import { useState, useRef, useEffect } from "react";
 import { aiApi } from "@/lib/api/ai";
+import { AgentRunRecord, buildLocalAgentContext, createPersistentMessageId, usePersistentAgentChat } from "@/lib/hooks/usePersistentAgentChat";
 import { GlassCard } from "@/components/layout/GlassCard";
+import { DeepAgentPayload, DeepAgentTrace } from "@/components/ai/DeepAgentTrace";
 import { toast } from "sonner";
-import { Send, Bot, User } from "lucide-react";
+import { Send, Bot, User, RotateCcw } from "lucide-react";
 
 interface Message {
   id: string;
   role: "user" | "ai";
   content: string;
   timestamp: Date;
+  agentRun?: AgentRunRecord | null;
 }
 
 const suggestedPrompts = [
@@ -50,20 +53,29 @@ const FormattedMessage = ({ content, isUser }: { content: string; isUser: boolea
 };
 
 export default function AICoachPage() {
-  const [messages, setMessages] = useState<Message[]>([
+  const {
+    messages,
+    setMessages,
+    conversationId,
+    setConversationId,
+    lastAgentRun,
+    rememberAgentRun,
+    fallbackStructuredRun,
+    clearLocalChat,
+  } = usePersistentAgentChat<Message>({
+    scope: "candidate-ai-coach",
+    initialMessages: [
     {
       id: "welcome",
       role: "ai",
       content: "Hello! I'm your **HireOS AI Career Coach** — and I know all about you.\n\nI have access to your **resume, skills, work history, and job applications**. Ask me anything:\n\n- What skills should you learn next?\n- Am I ready for senior roles?\n- **Write a cover letter** for any available job\n- How to improve your resume\n- Interview preparation tailored to your background\n\nWhat can I help you with today?",
       timestamp: new Date(),
     },
-  ]);
+  ]});
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [conversationId, setConversationId] = useState<string | undefined>();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const messageIdRef = useRef(0);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -71,31 +83,32 @@ export default function AICoachPage() {
 
   const sendMessage = async (content: string) => {
     if (!content.trim() || isLoading) return;
-    messageIdRef.current += 1;
-    const userMsg: Message = { id: `user-${messageIdRef.current}`, role: "user", content: content.trim(), timestamp: new Date() };
+    const trimmed = content.trim();
+    const context = buildLocalAgentContext(messages, fallbackStructuredRun);
+    const userMsg: Message = { id: createPersistentMessageId("user"), role: "user", content: trimmed, timestamp: new Date() };
     setMessages((p) => [...p, userMsg]);
     setInput("");
     setIsLoading(true);
 
     try {
-      const result = await aiApi.candidateChat({ message: content.trim(), conversationId }) as Record<string, unknown>;
-      if (result?.conversationId) setConversationId(result.conversationId as string);
+      const result = await aiApi.deepAgentChat({ message: trimmed, threadId: conversationId, context }) as Record<string, unknown>;
+      rememberAgentRun(result);
+      if (result?.threadId) setConversationId(result.threadId as string);
       // Try multiple response fields in order of preference
-      const responseText = (result?.message ?? result?.reply ?? result?.data) as string | undefined;
-      messageIdRef.current += 1;
+      const responseText = (result?.answer ?? result?.message ?? result?.reply ?? result?.data) as string | undefined;
       const aiMsg: Message = {
-        id: `ai-${messageIdRef.current}`,
+        id: createPersistentMessageId("ai"),
         role: "ai",
         content: responseText?.toString() ?? "I'm processing your request. Please ensure the AI service is running.",
         timestamp: new Date(),
+        agentRun: result?.uiPayload ? result : null,
       };
       setMessages((p) => [...p, aiMsg]);
     } catch (err: unknown) {
       const apiMsg = (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
       toast.error(apiMsg ?? "AI Coach unavailable — ensure AI-Service is running on port 8000");
-      messageIdRef.current += 1;
       setMessages((p) => [...p, {
-        id: `ai-${messageIdRef.current}`,
+        id: createPersistentMessageId("ai"),
         role: "ai",
         content: apiMsg ?? "I'm currently unavailable. Please ensure the AI-Service is running on port 8000.",
         timestamp: new Date(),
@@ -110,11 +123,29 @@ export default function AICoachPage() {
     sendMessage(input);
   };
 
+  const clearChatHistory = async () => {
+    if (isLoading) return;
+    setIsLoading(true);
+    try {
+      await aiApi.clearDeepAgentHistory();
+      clearLocalChat();
+      setInput("");
+      toast.success("Started a new chat. Previous chat context was cleared.");
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { error?: { message?: string; details?: string } } } })?.response?.data?.error;
+      toast.error(apiMsg?.details ?? apiMsg?.message ?? "Could not clear backend chat history. Try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <div style={{ maxWidth: 820, margin: "0 auto", padding: "2rem 1.5rem", height: "calc(100dvh - 3.5rem)", display: "flex", flexDirection: "column" }}>
+    <div className="mx-auto grid h-[calc(100dvh-3.5rem)] max-w-[1320px] gap-5 px-6 py-8 xl:grid-cols-[minmax(0,1fr)_390px]">
+    <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
       {/* Header */}
       <div style={{ marginBottom: "1.5rem", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <div style={{ width: 36, height: 36, borderRadius: "50%", background: "rgba(254,1,154,0.15)", border: "1px solid rgba(254,1,154,0.3)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Bot size={16} color="#FE019A" strokeWidth={1.5} />
           </div>
@@ -127,6 +158,17 @@ export default function AICoachPage() {
               Online
             </p>
           </div>
+          </div>
+          <button
+            type="button"
+            onClick={clearChatHistory}
+            disabled={isLoading}
+            className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-light text-white/55 transition hover:border-[#FE019A]/35 hover:bg-[#FE019A]/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            title="Clear chat history and start a new conversation"
+          >
+            <RotateCcw size={13} />
+            New chat
+          </button>
         </div>
       </div>
 
@@ -204,6 +246,9 @@ export default function AICoachPage() {
                 }}
               >
                 <FormattedMessage content={msg.content} isUser={msg.role === "user"} />
+                {msg.role === "ai" && msg.agentRun && (
+                  <DeepAgentPayload run={msg.agentRun} />
+                )}
                 <p style={{ fontSize: "0.62rem", color: msg.role === "user" ? "rgba(255,255,255,0.6)" : "rgba(240,240,240,0.3)", marginTop: "0.375rem", textAlign: msg.role === "user" ? "right" : "left" }}>
                   {msg.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </p>
@@ -283,6 +328,10 @@ export default function AICoachPage() {
           40% { transform: translateY(-6px); opacity: 1; }
         }
       `}</style>
+    </div>
+    <div className="min-h-0 overflow-auto">
+      <DeepAgentTrace run={lastAgentRun?.uiPayload ? lastAgentRun : fallbackStructuredRun ?? lastAgentRun} />
+    </div>
     </div>
   );
 }

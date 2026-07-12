@@ -3,6 +3,7 @@ import { aiRouter } from './ai.routes';
 import { authRouter } from './auth.routes';
 import { candidateRouter } from './candidate.routes';
 import { createCrudRouter } from './crudRouteFactory';
+import { internalAgentRouter } from './internal-agent.routes';
 import { jobsRouter } from './jobs.routes';
 import { recruiterRouter } from './recruiter.routes';
 import {
@@ -59,6 +60,7 @@ router.get('/health', (_req, res) => {
 
 router.use('/auth', authRouter);
 router.use('/ai', aiRouter);
+router.use('/internal/agent', internalAgentRouter);
 router.use('/jobs', jobsRouter);
 router.use('/candidate', candidateRouter);
 router.use('/recruiter', recruiterRouter);
@@ -70,7 +72,9 @@ router.use('/candidate-profiles', createCrudRouter(candidateProfilesService, { u
 router.use('/recruiter-profiles', createCrudRouter(recruiterProfilesService, { updateSchema: recruiterProfileUpdateSchema }));
 router.use('/applications', createCrudRouter(applicationsService, { createSchema: applicationCreateSchema, updateSchema: applicationUpdateSchema }));
 import { documentsRouter } from './documents.routes';
+import { systemRouter } from './system.routes';
 
+router.use('/system', systemRouter);
 router.use('/documents', documentsRouter);
 router.use('/documents', createCrudRouter(documentsService, { createSchema: documentCreateSchema, updateSchema: partialJsonUpdateSchema }));
 router.use('/document-extractions', createCrudRouter(documentExtractionsService, { updateSchema: partialJsonUpdateSchema }));

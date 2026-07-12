@@ -61,6 +61,14 @@ export const aiApi = {
     const { data } = await apiClient.post("/ai/recruiter/chat", payload, { timeout: 120000 });
     return data.data;
   },
+  deepAgentChat: async (payload: { message: string; threadId?: string; context?: Record<string, unknown> }) => {
+    const { data } = await apiClient.post("/ai/deep-agent/chat", payload, { timeout: 180000 });
+    return data.data;
+  },
+  clearDeepAgentHistory: async () => {
+    const { data } = await apiClient.delete("/ai/deep-agent/history");
+    return data.data;
+  },
 
   // Task polling
   getTask: async (taskId: string) => {

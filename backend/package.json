@@ -17,7 +17,9 @@
     "supabase:migrate:dry": "node scripts/supabase-db-push.js --dry-run",
     "supabase:migrations": "npx supabase migration list",
     "supabase:new": "npx supabase migration new",
-    "seed:recruiter-ai-demo": "tsx scripts/seed-recruiter-ai-demo.ts"
+    "seed:recruiter-ai-demo": "tsx scripts/seed-recruiter-ai-demo.ts",
+    "test:deep-agent": "tsx scripts/test-deep-agent.ts",
+    "test:chatbot-scenario": "tsx scripts/test-candidate-chatbot-scenario.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

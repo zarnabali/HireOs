@@ -26,4 +26,6 @@ aiRouter.post('/interviews/generate', validateRequest({ body: generateInterviewR
 aiRouter.post('/interviews/mock/evaluate', validateRequest({ body: evaluateMockInterviewRequestSchema }), asyncHandler(AiController.evaluateMockInterview));
 aiRouter.post('/recruiter/chat', requireRole('recruiter', 'admin'), validateRequest({ body: chatRequestSchema }), asyncHandler(AiController.recruiterChat));
 aiRouter.post('/candidate/chat', requireRole('candidate', 'admin'), validateRequest({ body: chatRequestSchema }), asyncHandler(AiController.candidateChat));
+aiRouter.post('/deep-agent/chat', validateRequest({ body: chatRequestSchema }), asyncHandler(AiController.deepAgentChat));
+aiRouter.delete('/deep-agent/history', asyncHandler(AiController.clearDeepAgentHistory));
 aiRouter.get('/tasks/:taskId', validateRequest({ params: taskParamSchema }), asyncHandler(AiController.getTask));

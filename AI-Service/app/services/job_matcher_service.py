@@ -67,7 +67,7 @@ class JobMatcherService:
         return {
             "jobId": job_id,
             "title": title,
-            "companyName": get_any(get_any(job, "companies", "company", default={}), "name", default=""),
+            "companyName": self._company_name(job),
             "matchScore": score,
             "matchedSkills": matched,
             "missingSkills": missing[:10],
@@ -85,6 +85,24 @@ class JobMatcherService:
             },
             "confidence": 0.82 if resume_text.strip() else 0.35,
         }
+
+    def _company_name(self, job: dict[str, Any]) -> str:
+        direct = get_any(job, "companyName", "company_name", default="")
+        if isinstance(direct, str) and direct.strip():
+            return direct.strip()
+        company = get_any(job, "companies", "company", default={})
+        if isinstance(company, dict):
+            name = company.get("name")
+            return str(name).strip() if name else ""
+        if isinstance(company, list):
+            for item in company:
+                if isinstance(item, dict) and item.get("name"):
+                    return str(item["name"]).strip()
+                if isinstance(item, str) and item.strip():
+                    return item.strip()
+        if isinstance(company, str) and company.strip():
+            return company.strip()
+        return ""
 
     def _resume_profile_terms(
         self,

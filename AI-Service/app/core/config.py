@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     environment: str = Field(default="development", alias="ENVIRONMENT")
     ai_service_api_key: str = Field(default="", alias="AI_SERVICE_API_KEY")
     cors_origins_raw: str = Field(default="http://localhost:3000", alias="CORS_ORIGINS")
+    backend_internal_url: str = Field(
+        default="http://localhost:4000/api/v1/internal/agent",
+        alias="BACKEND_INTERNAL_URL",
+    )
+    agent_service_api_key: str = Field(default="", alias="AGENT_SERVICE_API_KEY")
 
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
     openai_model: str = Field(default="gpt-4o-mini", alias="OPENAI_MODEL")
@@ -51,6 +56,14 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins_raw.split(",") if origin.strip()]
+
+    @property
+    def normalized_backend_internal_url(self) -> str:
+        return self.backend_internal_url.rstrip("/")
+
+    @property
+    def resolved_agent_service_api_key(self) -> str:
+        return self.agent_service_api_key or self.ai_service_api_key
 
     @property
     def service_root(self) -> Path:

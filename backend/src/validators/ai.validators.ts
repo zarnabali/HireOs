@@ -50,6 +50,7 @@ export const evaluateMockInterviewRequestSchema = z.object({
 
 export const chatRequestSchema = z.object({
   message: z.string().min(1).max(8000),
+  threadId: z.string().uuid().optional(),
   context: jsonObjectSchema.default({})
 });
 

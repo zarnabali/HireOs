@@ -47,6 +47,16 @@ export class AiController {
     return sendSuccess(res, await AiOrchestrationService.candidateChat(req.user.id, req.body));
   }
 
+  static async deepAgentChat(req: Request, res: Response) {
+    if (!req.user) throw new AppError(401, 'AUTHENTICATION_ERROR', 'Authentication required');
+    return sendSuccess(res, await AiOrchestrationService.deepAgentChat(req.user, req.body));
+  }
+
+  static async clearDeepAgentHistory(req: Request, res: Response) {
+    if (!req.user) throw new AppError(401, 'AUTHENTICATION_ERROR', 'Authentication required');
+    return sendSuccess(res, await AiOrchestrationService.clearDeepAgentHistory(req.user));
+  }
+
   static async getTask(req: Request, res: Response) {
     if (!req.params.taskId) throw new AppError(400, 'VALIDATION_ERROR', 'Task id is required');
     return sendSuccess(res, await AiOrchestrationService.getTask(req.params.taskId));

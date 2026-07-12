@@ -1,0 +1,76 @@
+services:
+  - type: web
+    name: hireos-ai-service
+    runtime: docker
+    dockerfilePath: ./AI-Service/Dockerfile
+    dockerContext: ./AI-Service
+    plan: starter
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: AI_SERVICE_API_KEY
+        generateValue: true
+      - key: BACKEND_INTERNAL_URL
+        sync: false
+      - key: AGENT_SERVICE_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DOCUMENT_EXTRACTOR_ROOT
+        value: Agentic-Document-Extraction-PDF
+      - key: DOCUMENT_EXTRACTOR_ENABLED
+        value: true
+      - key: DOCUMENT_EXTRACTOR_PROVIDER
+        value: openai
+      - key: DOCUMENT_EXTRACTOR_DPI
+        value: 200
+      - key: DOCUMENT_EXTRACTOR_MAX_IMAGE_DIMENSION
+        value: 2048
+
+  - type: web
+    name: hireos-backend
+    runtime: node
+    rootDir: backend
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_VERSION
+        value: v1
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: resumes
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: REFRESH_TOKEN_DAYS
+        value: 30
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: AI_SERVICE_API_KEY
+        fromService:
+          type: web
+          name: hireos-ai-service
+          envVarKey: AI_SERVICE_API_KEY
+      - key: AGENT_SERVICE_API_KEY
+        sync: false
+      - key: DIAGNOSTICS_API_KEY
+        generateValue: true
